@@ -3,8 +3,6 @@ import Dexie, { type EntityTable } from 'dexie'
 /** A car in the master list. One row per registration. */
 export interface Car {
   reg: string
-  firstName: string
-  lastName: string
   company: string
   toSee: string
   updatedAt: number
@@ -15,8 +13,6 @@ export interface Visit {
   id: number
   day: string // "2026-10-28"
   reg: string
-  firstName: string
-  lastName: string
   company: string
   toSee: string
   timeIn: string // "07:00"
@@ -26,7 +22,7 @@ export interface Visit {
   createdAt: number
 }
 
-export type CarDetails = Pick<Car, 'firstName' | 'lastName' | 'company' | 'toSee'>
+export type CarDetails = Pick<Car, 'company' | 'toSee'>
 
 export class RecordsDb extends Dexie {
   cars!: EntityTable<Car, 'reg'>

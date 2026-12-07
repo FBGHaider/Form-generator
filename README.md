@@ -8,13 +8,13 @@ day's sheet as a PDF. It works with no signal.
 ## What it does
 
 - **+** signs a vehicle in. Type the registration: if the car is in the master
-  list, the name and company fill in by themselves. If not, **Add new car**
+  list, the company and destination fill in by themselves. If not, **Add new car**
   opens a short form and the car is added to the master list too.
 - Time in is stamped with the current time (24-hour), and can be changed.
 - Tap a vehicle on site, then **Time out now**. **Everyone out** signs out every
   vehicle still on site at one time, e.g. 17:00.
 - **Export PDF** makes the day's sheet on A4: date, *Bannold Drove Crossing -
-  Vehicle Records*, Name · Company · To see · Time in · Time out · Registration,
+  Vehicle Records*, Company · To see · Time in · Time out · Registration,
   and the total. Any detail left empty prints as `//`.
 - **Master list**: import your Excel master file, add or edit cars, and export
   it back to Excel as a backup.

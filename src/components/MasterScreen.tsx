@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { TO_SEE_OPTIONS } from '../config'
 import { db, type Car, type CarDetails } from '../lib/db'
-import { dayKey, displayName, fileDay, normaliseReg, orUnknown, printTime, timeNow } from '../lib/format'
+import { dayKey, fileDay, normaliseReg, orUnknown, printTime, timeNow } from '../lib/format'
 import type { MasterFileResult } from '../lib/excel'
 import { importCars } from '../lib/master'
 import { deleteCar, openVisit, saveCar, signIn } from '../lib/records'
@@ -49,8 +49,8 @@ function CarSheet({ car, day, onClose, onDone }: { car: Car | null; day: string;
   const notify = useToast()
   const [reg, setReg] = useState(car?.reg ?? '')
   const [details, setDetails] = useState<CarDetails>(
-    car ? { firstName: car.firstName, lastName: car.lastName, company: car.company, toSee: car.toSee } :
-      { firstName: '', lastName: '', company: '', toSee: TO_SEE_OPTIONS[0] },
+    car ? { company: car.company, toSee: car.toSee } :
+      { company: '', toSee: TO_SEE_OPTIONS[0] },
   )
   const [onSiteNow, setOnSiteNow] = useState(false)
   const [timeIn, setTimeIn] = useState(timeNow())
@@ -127,7 +127,7 @@ export function MasterScreen({ day }: { day: string }) {
   const needle = q.trim().toLowerCase()
   const reg = normaliseReg(q)
   const shown = needle
-    ? cars.filter((c) => (reg && c.reg.includes(reg)) || `${c.firstName} ${c.lastName} ${c.company}`.toLowerCase().includes(needle))
+    ? cars.filter((c) => (reg && c.reg.includes(reg)) || c.company.toLowerCase().includes(needle))
     : cars
 
   const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -169,7 +169,7 @@ export function MasterScreen({ day }: { day: string }) {
       <p className="hint">Export now and then and keep the file somewhere safe — it is your backup.</p>
 
       <Clearable value={q} onClear={() => setQ('')} className="screen-search">
-        <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search registration or name" autoComplete="off" autoCorrect="off" spellCheck={false} />
+        <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search registration or company" autoComplete="off" autoCorrect="off" spellCheck={false} />
       </Clearable>
 
       {shown.length === 0 ? (
@@ -181,8 +181,7 @@ export function MasterScreen({ day }: { day: string }) {
               <button type="button" className="visit" onClick={() => setEditing(c)}>
                 <span className="plate">{c.reg}</span>
                 <span className="visit-who">
-                  <span>{displayName(c.firstName, c.lastName)}</span>
-                  <span className="muted">{orUnknown(c.company)}</span>
+                  <span>{orUnknown(c.company)}</span>
                 </span>
               </button>
             </li>

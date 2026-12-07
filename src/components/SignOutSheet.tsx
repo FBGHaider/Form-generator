@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { db } from '../lib/db'
-import { dayKey, displayName, orUnknown, printTime, timeNow } from '../lib/format'
+import { dayKey, orUnknown, printTime, timeNow } from '../lib/format'
 import { rankByReg, signOut, undoSignOut } from '../lib/records'
 import { Sheet } from './Sheet'
 import { Clearable } from './Clearable'
@@ -84,8 +84,8 @@ export function SignOutSheet({ day, onClose }: { day: string; onClose: () => voi
             <li key={v.id} className="out-row">
               <span className="plate">{v.reg}</span>
               <span className="visit-who">
-                <span>{displayName(v.firstName, v.lastName)}</span>
-                <span className="muted">{orUnknown(v.company)} · in {printTime(v.timeIn)}</span>
+                <span>{orUnknown(v.company)}</span>
+                <span className="muted">In {printTime(v.timeIn)}</span>
               </span>
               <button type="button" className="btn danger-solid" onClick={() => out(v.id, v.reg)}>Out</button>
             </li>
@@ -101,7 +101,7 @@ export function SignOutSheet({ day, onClose }: { day: string; onClose: () => voi
               <li key={v.id} className="out-row">
                 <span className="plate">{v.reg}</span>
                 <span className="visit-who">
-                  <span>{displayName(v.firstName, v.lastName)}</span>
+                  <span>{orUnknown(v.company)}</span>
                   <span className="muted">{printTime(v.timeIn)} – {printTime(v.timeOut)}</span>
                 </span>
                 <button type="button" className="btn" onClick={() => backIn(v.id, v.reg)}>Back in</button>

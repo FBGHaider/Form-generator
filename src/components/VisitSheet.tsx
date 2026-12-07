@@ -1,10 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { db, type CarDetails } from '../lib/db'
-import { dayKey, displayName, orUnknown, printTime, timeNow } from '../lib/format'
+import { dayKey, orUnknown, printTime, timeNow } from '../lib/format'
 import { deleteVisit, endOfDayFor, signOut, undoSignOut, updateVisit } from '../lib/records'
 import { DetailsFields } from './DetailsFields'
-import { MissingName } from './MissingName'
 import { Sheet } from './Sheet'
 import { errorText, useToast } from './Toast'
 
@@ -31,7 +30,7 @@ export function VisitSheet({ id, onClose, onDone }: { id: number; onClose: () =>
 
   const startEdit = () => {
     setDraft({
-      firstName: visit.firstName, lastName: visit.lastName, company: visit.company, toSee: visit.toSee,
+      company: visit.company, toSee: visit.toSee,
       timeIn: visit.timeIn, timeOut: visit.timeOut,
     })
     setEditing(true)
@@ -52,7 +51,7 @@ export function VisitSheet({ id, onClose, onDone }: { id: number; onClose: () =>
               <input type="time" value={draft.timeOut} onChange={(e) => setDraft({ ...draft, timeOut: e.target.value })} />
             </label>
           </div>
-          <p className="hint">Changes to the name or company are saved to the master list too.</p>
+          <p className="hint">Changes to the company or destination are saved to the master list too.</p>
           <button type="submit" className="btn primary block">Save changes</button>
           <button
             type="button"
@@ -72,12 +71,11 @@ export function VisitSheet({ id, onClose, onDone }: { id: number; onClose: () =>
     <Sheet title={visit.reg} onClose={onClose}>
       <div className="known">
         <div className="plate big">{visit.reg}</div>
-        <div className="known-name">{displayName(visit.firstName, visit.lastName)}</div>
-        <div className="known-meta">{orUnknown(visit.company)} · to see {orUnknown(visit.toSee)}</div>
+        <div className="known-company">{orUnknown(visit.company)}</div>
+        <div className="known-meta">To see {orUnknown(visit.toSee)}</div>
         <div className="known-meta">
           In {printTime(visit.timeIn)}{onSite ? ' · on site now' : ` · out ${printTime(visit.timeOut)}`}
         </div>
-        <MissingName key={visit.reg} reg={visit.reg} firstName={visit.firstName} lastName={visit.lastName} day={visit.day} />
       </div>
       {onSite && (
         <button type="button" className="btn primary block huge" onClick={() => {

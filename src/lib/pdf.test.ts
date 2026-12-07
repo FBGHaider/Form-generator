@@ -3,18 +3,18 @@ import type { Visit } from './db'
 import { buildDayPdf, pdfFileName, sheetRows } from './pdf'
 
 const v = (over: Partial<Visit>): Visit => ({
-  id: 1, day: '2026-10-28', reg: 'DN75WAE', firstName: 'Tom', lastName: '', company: 'Spencer',
+  id: 1, day: '2026-10-28', reg: 'DN75WAE', company: 'Spencer',
   toSee: 'Spencer', timeIn: '07:00', timeOut: '17:00', createdAt: 1, ...over,
 })
 
 describe('daily PDF', () => {
   it('prints rows in the sheet column order', () => {
-    expect(sheetRows([v({})])).toEqual([['Tom', 'Spencer', 'Spencer', '7:00', '17:00', 'DN75WAE']])
+    expect(sheetRows([v({})])).toEqual([['Spencer', 'Spencer', '7:00', '17:00', 'DN75WAE']])
   })
 
-  it('prints // for unknown drivers and leaves time out blank while on site', () => {
-    expect(sheetRows([v({ firstName: '//', company: '', timeOut: '' })])).toEqual([
-      ['//', '//', 'Spencer', '7:00', '', 'DN75WAE'],
+  it('prints // for an unknown company and leaves time out blank while on site', () => {
+    expect(sheetRows([v({ company: '', timeOut: '' })])).toEqual([
+      ['//', 'Spencer', '7:00', '', 'DN75WAE'],
     ])
   })
 

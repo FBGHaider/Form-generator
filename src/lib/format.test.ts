@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupByWeek, shiftDay, weekdayDay, weekLabel, weekStart, dayKey, displayName, fileDay, isValidTime, longDay, normaliseReg, orUnknown, printTime, timeNow } from './format'
+import { groupByWeek, shiftDay, weekdayDay, weekLabel, weekStart, dayKey, fileDay, isValidTime, longDay, normaliseReg, orUnknown, printTime, timeNow } from './format'
 
 describe('format', () => {
   it('normalises registrations', () => {
@@ -12,14 +12,6 @@ describe('format', () => {
     expect(orUnknown('  ')).toBe('//')
     expect(orUnknown('//')).toBe('//')
     expect(orUnknown('Mick')).toBe('Mick')
-  })
-
-  it('joins first and last name into the Name column', () => {
-    expect(displayName('Lewis', 'Grey')).toBe('Lewis Grey')
-    expect(displayName('Tom', '')).toBe('Tom')
-    expect(displayName('', '')).toBe('//')
-    expect(displayName('//', '')).toBe('//')
-    expect(displayName(' Edy ', ' groffin ')).toBe('Edy groffin')
   })
 
   it('uses a 24-hour clock', () => {

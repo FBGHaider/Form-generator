@@ -2,17 +2,16 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { TO_SEE_OPTIONS } from '../config'
 import { db, type Car, type CarDetails, type Visit } from '../lib/db'
-import { displayName, normaliseReg, orUnknown, printTime, timeNow } from '../lib/format'
+import { normaliseReg, orUnknown, printTime, timeNow } from '../lib/format'
 import { signIn, suggestCars } from '../lib/records'
 import { DetailsFields } from './DetailsFields'
-import { MissingName } from './MissingName'
 import { Sheet } from './Sheet'
 import { Clearable } from './Clearable'
 import { errorText, useToast } from './Toast'
 
-const blank: CarDetails = { firstName: '', lastName: '', company: '', toSee: TO_SEE_OPTIONS[0] }
+const blank: CarDetails = { company: '', toSee: TO_SEE_OPTIONS[0] }
 const fromCar = (c: Car): CarDetails => ({
-  firstName: c.firstName, lastName: c.lastName, company: c.company, toSee: c.toSee || TO_SEE_OPTIONS[0],
+  company: c.company, toSee: c.toSee || TO_SEE_OPTIONS[0],
 })
 
 export function SignInSheet({ day, onClose, onOpenVisit, onDone }: {
@@ -120,7 +119,7 @@ export function SignInSheet({ day, onClose, onOpenVisit, onDone }: {
               <li key={c.reg}>
                 <button type="button" onClick={() => pick(c)}>
                   <span className="plate">{c.reg}</span>
-                  <span className="suggestion-who">{displayName(c.firstName, c.lastName)} · {orUnknown(c.company)}</span>
+                  <span className="suggestion-who">{orUnknown(c.company)}</span>
                   {onSiteRegs.has(c.reg) && <span className="tag">on site</span>}
                 </button>
               </li>
@@ -152,8 +151,8 @@ export function SignInSheet({ day, onClose, onOpenVisit, onDone }: {
         {details && exact && !editing && (
           <div className="known">
             <div className="known-tag">In master list</div>
-            <div className="known-name">{displayName(details.firstName, details.lastName)}</div>
-            <div className="known-meta">{orUnknown(details.company)} · to see {orUnknown(details.toSee)}</div>
+            <div className="known-company">{orUnknown(details.company)}</div>
+            <div className="known-meta">To see {orUnknown(details.toSee)}</div>
             <div className="chips">
               {TO_SEE_OPTIONS.map((o) => (
                 <button type="button" key={o} className={details.toSee === o ? 'chip on' : 'chip'} onClick={() => setDetails({ ...details, toSee: o })}>
@@ -162,8 +161,6 @@ export function SignInSheet({ day, onClose, onOpenVisit, onDone }: {
               ))}
               <button type="button" className="link" onClick={() => setEditing(true)}>Edit details</button>
             </div>
-            <MissingName key={reg} reg={reg} firstName={details.firstName} lastName={details.lastName} day={day}
-              onSaved={(firstName, lastName) => setDetails({ ...details, firstName, lastName })} />
           </div>
         )}
 

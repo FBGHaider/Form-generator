@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useRef, useState } from 'react'
 import { db } from '../lib/db'
 import { importDaySheet, parseDaySheet, parsePastedRows, readDayTabs, type DaySheet, type DayTab } from '../lib/daySheet'
-import { displayName, longDay, printTime } from '../lib/format'
+import { longDay, orUnknown, printTime } from '../lib/format'
 import { closePastDays } from '../lib/records'
 import { Sheet } from './Sheet'
 import { errorText, useToast } from './Toast'
@@ -89,9 +89,9 @@ export function ImportDaySheet({ today, onClose }: { today: string; onClose: () 
     async () => new Map((await db.cars.bulkGet(timed.map((e) => e.reg))).filter((c) => !!c).map((c) => [c!.reg, c!])),
     [timed.map((e) => e.reg).join()],
   )
-  const nameOf = (e: (typeof timed)[number]) => {
+  const companyOf = (e: (typeof timed)[number]) => {
     const c = known?.get(e.reg)
-    return displayName(c?.firstName || e.firstName, c?.firstName ? c.lastName : e.lastName)
+    return orUnknown(c?.company || e.company)
   }
   const importPasted = async () => {
     if (!single) return
@@ -137,7 +137,7 @@ export function ImportDaySheet({ today, onClose }: { today: string; onClose: () 
           <label className="field">
             <span>Paste one day's rows copied from Excel (include the heading row)</span>
             <textarea className="paste" value={pasted} onChange={(e) => setPasted(e.target.value)} rows={6}
-              placeholder={'First Name\tLast name\tCompany\tTo see\tTime in\tTime out\tRegistration\n…'} />
+              placeholder={'Registration\tCompany\tTo see\tTime in\tTime out\n…'} />
           </label>
           <button type="button" className="btn block" disabled={!pasted.trim()} onClick={readPasted}>Read pasted rows</button>
         </>
@@ -186,7 +186,7 @@ export function ImportDaySheet({ today, onClose }: { today: string; onClose: () 
           <ul className="list compact">
             {timed.map((e) => (
               <li key={e.reg + e.timeIn} className="day-row">
-                <span><span className="plate">{e.reg}</span> {nameOf(e)}</span>
+                <span><span className="plate">{e.reg}</span> {companyOf(e)}</span>
                 <span className="visit-time">{printTime(e.timeIn)}{e.timeOut && <> – {printTime(e.timeOut)}</>}</span>
               </li>
             ))}

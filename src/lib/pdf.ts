@@ -2,14 +2,13 @@ import { jsPDF } from 'jspdf'
 import { autoTable } from 'jspdf-autotable'
 import { SITE_TITLE } from '../config'
 import type { Visit } from './db'
-import { displayName, fileDay, longDay, orUnknown, printTime } from './format'
+import { fileDay, longDay, orUnknown, printTime } from './format'
 
-export const SHEET_HEADINGS = ['Name', 'Company', 'To see', 'Time in', 'Time out', 'Registration'] as const
+export const SHEET_HEADINGS = ['Company', 'To see', 'Time in', 'Time out', 'Registration'] as const
 
 /** One printed row per sign-in, exactly as it appears on the sheet. */
 export function sheetRows(visits: Visit[]): string[][] {
   return visits.map((v) => [
-    displayName(v.firstName, v.lastName),
     orUnknown(v.company),
     orUnknown(v.toSee),
     printTime(v.timeIn),
@@ -24,7 +23,7 @@ export function pdfFileName(day: string): string {
 
 // Column widths in points, in the same proportions as the paper sheet.
 // A4 is 595pt wide; with 30pt margins the table is 535pt.
-const WIDTHS = [135, 125, 80, 55, 55, 85]
+const WIDTHS = [155, 155, 65, 65, 95]
 const MARGIN = 30
 
 /** The day's sheet on A4: date, title, the table, then the total box. */

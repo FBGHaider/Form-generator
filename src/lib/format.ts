@@ -5,18 +5,10 @@ export function normaliseReg(input: string): string {
   return input.toUpperCase().replace(/[^A-Z0-9]/g, '')
 }
 
-/** An empty detail prints as "//" — the driver's details are not known yet. */
+/** An empty detail prints as "//". */
 export function orUnknown(value: string | undefined | null): string {
   const v = (value ?? '').trim()
   return v === '' ? UNKNOWN : v
-}
-
-/** First and last name as printed in the single "Name" column. */
-export function displayName(firstName: string, lastName: string): string {
-  const parts = [firstName, lastName]
-    .map((p) => p.trim())
-    .filter((p) => p !== '' && p !== UNKNOWN)
-  return parts.length === 0 ? UNKNOWN : parts.join(' ')
 }
 
 const pad = (n: number) => String(n).padStart(2, '0')

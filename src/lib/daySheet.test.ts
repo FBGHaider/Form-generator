@@ -48,8 +48,8 @@ describe('reading a day sheet', () => {
     const s = parseDaySheet(sheet)
     expect(s.day).toBe(DAY)
     expect(s.entries.map((e) => e.reg)).toEqual(['AA11AAA', 'BB22BBB', 'CC33CCC', 'DD44DDD', 'EE55EEE'])
-    expect(s.entries[3]).toMatchObject({ firstName: 'Dee', timeIn: '08:48', timeOut: '08:52' })
-    expect(s.entries[2]).toMatchObject({ firstName: '', company: '', timeIn: '07:00' })
+    expect(s.entries[3]).toEqual({ reg: 'DD44DDD', company: 'Dpd', toSee: 'Spencer', timeIn: '08:48', timeOut: '08:52' })
+    expect(s.entries[2]).toMatchObject({ company: '', timeIn: '07:00' })
   })
 
   it('reads rows pasted from Excel', () => {
@@ -83,17 +83,17 @@ describe('importing a day sheet', () => {
   it('adds cars missing from the master list, including rows with no time in', async () => {
     const r = await importDaySheet(DAY, parseDaySheet(sheet).entries, db)
     expect(r.newCars.sort()).toEqual(['AA11AAA', 'BB22BBB', 'CC33CCC', 'DD44DDD', 'EE55EEE'])
-    expect(await db.cars.get('AA11AAA')).toMatchObject({ firstName: 'Ann', lastName: 'Able' })
+    expect(await db.cars.get('AA11AAA')).toMatchObject({ company: 'Spencer', toSee: 'Spencer' })
   })
 
   it('keeps the master list details and only fills in what it is missing', async () => {
-    await db.cars.put({ reg: 'BB22BBB', firstName: 'Robert', lastName: 'Baker', company: 'Mick George', toSee: 'Spencer', updatedAt: 1 })
-    await db.cars.put({ reg: 'CC33CCC', firstName: '', lastName: '', company: 'Spencer', toSee: '', updatedAt: 1 })
+    await db.cars.put({ reg: 'BB22BBB', company: 'Mick George', toSee: 'Spencer', updatedAt: 1 })
+    await db.cars.put({ reg: 'CC33CCC', company: 'Spencer', toSee: '', updatedAt: 1 })
     await importDaySheet(DAY, parseDaySheet(sheet).entries, db)
     const rows = await visitsFor(DAY, db)
-    expect(rows.find((v) => v.reg === 'BB22BBB')).toMatchObject({ firstName: 'Robert', company: 'Mick George' })
+    expect(rows.find((v) => v.reg === 'BB22BBB')).toMatchObject({ company: 'Mick George' })
     expect(rows.find((v) => v.reg === 'CC33CCC')).toMatchObject({ company: 'Spencer', toSee: 'Spencer' })
-    expect(await db.cars.get('BB22BBB')).toMatchObject({ firstName: 'Robert' })
+    expect(await db.cars.get('BB22BBB')).toMatchObject({ company: 'Mick George' })
   })
 
   it('can be imported again later: nothing doubles, new time outs are filled in', async () => {
@@ -109,20 +109,20 @@ describe('importing a day sheet', () => {
   })
 
   it('leaves a car alone that was already signed in on the phone at another time', async () => {
-    await signIn('BB22BBB', { firstName: 'Bob', lastName: '', company: '', toSee: '' }, DAY, '07:05', db)
+    await signIn('BB22BBB', { company: '', toSee: '' }, DAY, '07:05', db)
     const r = await importDaySheet(DAY, parseDaySheet(sheet).entries, db)
     expect(r.onSiteAlready).toEqual(['BB22BBB'])
     expect((await visitsFor(DAY, db)).filter((v) => v.reg === 'BB22BBB')).toHaveLength(1)
   })
 
   it('a past day goes in without changing the master list', async () => {
-    await db.cars.put({ reg: 'BB22BBB', firstName: 'Robert', lastName: 'Baker', company: 'Mick George', toSee: 'Spencer', updatedAt: 1 })
+    await db.cars.put({ reg: 'BB22BBB', company: 'Mick George', toSee: 'Spencer', updatedAt: 1 })
     const r = await importDaySheet('2026-10-20', parseDaySheet(sheet).entries, db, { updateMaster: false })
     expect(r.added).toBe(4)
     expect(r.newCars).toEqual([])
     expect(await db.cars.count()).toBe(1)
-    // the master list's name is still used on the day where it has one
-    expect((await visitsFor('2026-10-20', db)).find((v) => v.reg === 'BB22BBB')).toMatchObject({ firstName: 'Robert' })
+    // the master list's company is still used on the day where it has one
+    expect((await visitsFor('2026-10-20', db)).find((v) => v.reg === 'BB22BBB')).toMatchObject({ company: 'Mick George' })
   })
 })
 

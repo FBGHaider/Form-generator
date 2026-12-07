@@ -68,16 +68,8 @@ export function parseDaySheet(rows: unknown[][]): DaySheet {
     const at = (i: number | undefined) => (i === undefined || i < 0 ? '' : detail(row[i]))
     const reg = normaliseReg(text(cols.reg === undefined ? '' : row[cols.reg]))
     if (!looksLikeReg(reg)) continue
-    let firstName = at(cols.firstName)
-    let lastName = at(cols.lastName)
-    if (cols.firstName === undefined && cols.lastName === undefined) {
-      const full = at(cols.fullName)
-      const space = full.indexOf(' ')
-      firstName = space === -1 ? full : full.slice(0, space)
-      lastName = space === -1 ? '' : full.slice(space + 1).trim()
-    }
     entries.push({
-      reg, firstName, lastName, company: at(cols.company), toSee: at(cols.toSee),
+      reg, company: at(cols.company), toSee: at(cols.toSee),
       timeIn: cellTime(row[inCol]), timeOut: outCol === -1 ? '' : cellTime(row[outCol]),
     })
   }
@@ -123,7 +115,7 @@ export async function importDaySheet(
   // the master list, so importing a past day leaves the master list alone.
   const updateMaster = options.updateMaster ?? true
   const result: DayImportResult = { added: 0, alreadyIn: 0, signedOut: 0, onSiteAlready: [], noTimeIn: 0, newCars: [] }
-  const fields = ['firstName', 'lastName', 'company', 'toSee'] as const
+  const fields = ['company', 'toSee'] as const
 
   await db.transaction('rw', db.cars, db.visits, async () => {
     const now = Date.now()

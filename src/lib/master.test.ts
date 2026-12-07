@@ -12,8 +12,8 @@ describe('master list import', () => {
     ]
     const r = parseMasterRows(rows)
     expect(r.cars).toEqual([
-      { reg: 'DN75WAE', firstName: 'Tom', lastName: '', company: 'Spencer', toSee: 'Spencer' },
-      { reg: 'LB23YJN', firstName: '', lastName: '', company: '', toSee: 'Spencer' },
+      { reg: 'DN75WAE', company: 'Spencer', toSee: 'Spencer' },
+      { reg: 'LB23YJN', company: '', toSee: 'Spencer' },
     ])
     expect(r.skipped).toBe(0)
     expect(r.columns.toSee).toBe('Company to see')
@@ -21,15 +21,15 @@ describe('master list import', () => {
 
   it('finds the heading row below a title', () => {
     const rows = [['Master list'], [], ['Reg', 'Name', 'Company'], ['GK23XHX', 'Lewis Grey', 'Spencer']]
-    expect(parseMasterRows(rows).cars[0]).toMatchObject({ firstName: 'Lewis', lastName: 'Grey' })
+    expect(parseMasterRows(rows).cars[0]).toEqual({ reg: 'GK23XHX', company: 'Spencer', toSee: '' })
   })
 
   it('reports rows with no registration and duplicates', () => {
-    const rows = [['Registration', 'First name'], ['', 'Ghost'], ['AA11AAA', 'One'], ['aa11 aaa', 'Two']]
+    const rows = [['Registration', 'Company'], ['', 'Ghost'], ['AA11AAA', 'One'], ['aa11 aaa', 'Two']]
     const r = parseMasterRows(rows)
     expect(r.skipped).toBe(1)
     expect(r.duplicates).toEqual(['AA11AAA'])
-    expect(r.cars).toEqual([{ reg: 'AA11AAA', firstName: 'Two', lastName: '', company: '', toSee: '' }])
+    expect(r.cars).toEqual([{ reg: 'AA11AAA', company: 'Two', toSee: '' }])
   })
 
   it('reads a daily sheet: title rows, the total row is not a car', () => {
@@ -60,18 +60,18 @@ describe('master list import', () => {
     ]).cars
     const nov2 = parseMasterRows([
       ['First Name', 'Last name', 'Company', 'To see', 'Registration'],
-      ['Tom', 'Brown', 'Spencer', 'Spencer', 'FN24OET'],
-      ['Thomas', 'Fitzpatrick', 'GCP', 'Spencer', 'K23ADH'],
+      ['Tom', 'Brown', 'New Company', 'Delivery', 'FN24OET'],
+      ['Thomas', 'Fitzpatrick', 'Updated Company', 'Spencer', 'K23ADH'],
     ]).cars
     const nov3 = parseMasterRows([
       ['First Name', 'Last name', 'Company', 'To see', 'Registration'],
-      ['Thomas', null, 'GCP', 'Spencer', 'K23ADH'],
+      ['Thomas', null, '', 'Delivery', 'K23ADH'],
     ]).cars
     const merged = mergeSheets([oct, nov2, nov3])
     expect(merged.map((c) => c.reg)).toEqual(['FN24OET', 'K23ADH', 'OLD11AA'])
-    expect(merged.find((c) => c.reg === 'FN24OET')).toMatchObject({ firstName: 'Tom', lastName: 'Brown' })
-    // Blank last name on 3 Nov does not wipe out "Fitzpatrick" from 2 Nov.
-    expect(merged.find((c) => c.reg === 'K23ADH')).toMatchObject({ firstName: 'Thomas', lastName: 'Fitzpatrick' })
+    expect(merged.find((c) => c.reg === 'FN24OET')).toMatchObject({ company: 'New Company', toSee: 'Delivery' })
+    // A blank company on the newest sheet keeps the previously supplied company.
+    expect(merged.find((c) => c.reg === 'K23ADH')).toMatchObject({ company: 'Updated Company', toSee: 'Delivery' })
   })
 
   it('reads only the "Master" sheet when there is one', () => {
@@ -87,7 +87,7 @@ describe('master list import', () => {
       ['DN75WAE', 'Tom', 'Ankrett', 'Spencer', 'Spencer', 24, '3 Nov 2026'],
     ]
     expect(parseMasterRows(rows).cars).toEqual([
-      { reg: 'DN75WAE', firstName: 'Tom', lastName: 'Ankrett', company: 'Spencer', toSee: 'Spencer' },
+      { reg: 'DN75WAE', company: 'Spencer', toSee: 'Spencer' },
     ])
   })
 
@@ -97,20 +97,20 @@ describe('master list import', () => {
 
   it('import updates known cars and keeps cars added on the phone', async () => {
     const db = new RecordsDb(`test-${Math.random()}`)
-    await db.cars.put({ reg: 'NEW1', firstName: 'Phone', lastName: '', company: '', toSee: '', updatedAt: 1 })
-    await db.cars.put({ reg: 'OLD1', firstName: 'Old', lastName: '', company: '', toSee: '', updatedAt: 1 })
+    await db.cars.put({ reg: 'NEW1', company: '', toSee: '', updatedAt: 1 })
+    await db.cars.put({ reg: 'OLD1', company: '', toSee: '', updatedAt: 1 })
     const res = await importCars([
-      { reg: 'OLD1', firstName: 'Updated', lastName: '', company: '', toSee: '' },
-      { reg: 'FILE1', firstName: 'File', lastName: '', company: '', toSee: '' },
+      { reg: 'OLD1', company: 'Updated', toSee: '' },
+      { reg: 'FILE1', company: '', toSee: '' },
     ], db)
     expect(res).toEqual({ added: 1, updated: 1 })
     expect((await db.cars.toArray()).map((c) => c.reg).sort()).toEqual(['FILE1', 'NEW1', 'OLD1'])
-    expect((await db.cars.get('OLD1'))!.firstName).toBe('Updated')
+    expect((await db.cars.get('OLD1'))!.company).toBe('Updated')
   })
 
   it('exports the master list with a heading row', () => {
-    const rows = masterRows([{ reg: 'B1', firstName: 'b', lastName: '', company: '', toSee: '' }, { reg: 'A1', firstName: 'a', lastName: '', company: '', toSee: '' }])
-    expect(rows[0]).toEqual(['Registration', 'First name', 'Last name', 'Company', 'To see'])
+    const rows = masterRows([{ reg: 'B1', company: '', toSee: '' }, { reg: 'A1', company: '', toSee: '' }])
+    expect(rows[0]).toEqual(['Registration', 'Company', 'To see'])
     expect(rows.slice(1).map((r) => r[0])).toEqual(['A1', 'B1'])
   })
 })

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { db, type Visit } from '../lib/db'
-import { displayName, longDay, normaliseReg, orUnknown, printTime, shiftDay, weekdayDay } from '../lib/format'
+import { longDay, normaliseReg, orUnknown, printTime, shiftDay, weekdayDay } from '../lib/format'
 import { visitsFor } from '../lib/records'
 import { lastSentDay, sendEndOfDay } from '../lib/endOfDay'
 import { shareFile } from '../lib/share'
@@ -9,11 +9,11 @@ import { Logo } from './Brand'
 import { Clearable } from './Clearable'
 import { errorText, useToast } from './Toast'
 
-/** A plate matches on any part ("WAE"); a name or company on any part of it. */
+/** A plate matches on any part ("WAE"); a company on any part of it. */
 function matches(v: Visit, q: string) {
   const reg = normaliseReg(q)
   if (reg && v.reg.includes(reg)) return true
-  return `${v.firstName} ${v.lastName} ${v.company}`.toLowerCase().includes(q.trim().toLowerCase())
+  return v.company.toLowerCase().includes(q.trim().toLowerCase())
 }
 
 function Row({ v, onOpen }: { v: Visit; onOpen: (v: Visit) => void }) {
@@ -22,8 +22,7 @@ function Row({ v, onOpen }: { v: Visit; onOpen: (v: Visit) => void }) {
       <button type="button" className="visit" onClick={() => onOpen(v)}>
         <span className="plate">{v.reg}</span>
         <span className="visit-who">
-          <span>{displayName(v.firstName, v.lastName)}</span>
-          <span className="muted">{orUnknown(v.company)}</span>
+          <span>{orUnknown(v.company)}</span>
         </span>
         <span className="visit-time">
           {printTime(v.timeIn)}
@@ -56,7 +55,7 @@ export function TodayScreen({ day, today, onDay, onOpen, onSignIn, onSignOut, on
   const [showOut, setShowOut] = useState(false)
   const visits = useLiveQuery(() => db.visits.where('day').equals(day).sortBy('createdAt'), [day]) ?? []
 
-  // Search this day's list by plate or name; empties after a car is changed,
+  // Search this day's list by plate or company; empties after a car is changed,
   // or when moving to another day.
   const [q, setQ] = useState('')
   useEffect(() => setQ(''), [clearSearch, day])
@@ -127,7 +126,7 @@ export function TodayScreen({ day, today, onDay, onOpen, onSignIn, onSignOut, on
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search car or name"
+          placeholder="Search registration or company"
           autoCapitalize="characters"
           autoComplete="off"
           autoCorrect="off"

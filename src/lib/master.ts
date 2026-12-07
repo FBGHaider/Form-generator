@@ -2,15 +2,12 @@ import type { Car, CarDetails, RecordsDb } from './db'
 import { db as defaultDb } from './db'
 import { normaliseReg } from './format'
 
-export type Field = 'reg' | 'firstName' | 'lastName' | 'fullName' | 'company' | 'toSee'
+export type Field = 'reg' | 'company' | 'toSee'
 
 // Header text is compared lower-case with everything but letters and digits
-// removed, so "First Name", "first_name" and "FIRSTNAME" all match.
+// removed, so "Company to see", "company_to_see" and "COMPANYTOSEE" all match.
 export const HEADERS: Record<Field, string[]> = {
   reg: ['registration', 'reg', 'regno', 'registrationnumber', 'carreg', 'carregistration', 'vehiclereg', 'vehicleregistration', 'vrm', 'numberplate', 'plate'],
-  firstName: ['firstname', 'first', 'forename', 'givenname', 'firstnameoftheowner', 'ownerfirstname'],
-  lastName: ['lastname', 'last', 'surname', 'secondname', 'familyname', 'lastnameoftheowner', 'ownerlastname', 'ownersurname'],
-  fullName: ['name', 'fullname', 'owner', 'ownername', 'driver', 'drivername'],
   company: ['company', 'companyname', 'employer', 'companytheyworkwith', 'companytheyworkfor', 'from'],
   toSee: ['tosee', 'companytosee', 'visiting', 'seeing', 'host', 'companytheywanttosee', 'companyvisiting'],
 }
@@ -79,16 +76,8 @@ export function parseMasterRows(rows: unknown[][]): MasterParseResult {
       if (!isTotal && row.some((c) => text(c) !== '')) skipped++
       continue
     }
-    let firstName = at('firstName')
-    let lastName = at('lastName')
-    if (cols.firstName === undefined && cols.lastName === undefined) {
-      const full = at('fullName')
-      const space = full.indexOf(' ')
-      firstName = space === -1 ? full : full.slice(0, space)
-      lastName = space === -1 ? '' : full.slice(space + 1).trim()
-    }
     if (byReg.has(reg)) duplicates.add(reg)
-    byReg.set(reg, { reg, firstName, lastName, company: at('company'), toSee: at('toSee') })
+    byReg.set(reg, { reg, company: at('company'), toSee: at('toSee') })
   }
 
   return { cars: [...byReg.values()], columns, skipped, duplicates: [...duplicates] }
@@ -105,12 +94,12 @@ export function sheetsToRead<S extends { sheet: string }>(sheets: S[]): S[] {
 }
 
 type ImportedCar = Omit<Car, 'updatedAt'>
-const DETAILS = ['firstName', 'lastName', 'company', 'toSee'] as const
+const DETAILS = ['company', 'toSee'] as const
 
 /**
  * Combine several sheets into one master list. Sheets are given oldest first
  * (workbook order). For each car, every detail comes from the newest sheet
- * that has it filled in, so a name written in properly on a later day wins,
+ * that has it filled in, so a company recorded on a later day wins,
  * and a detail left blank on a later day does not wipe out an earlier one.
  */
 export function mergeSheets(sheets: ImportedCar[][]): ImportedCar[] {
@@ -145,13 +134,13 @@ export async function importCars(
   })
 }
 
-export const MASTER_HEADINGS = ['Registration', 'First name', 'Last name', 'Company', 'To see'] as const
+export const MASTER_HEADINGS = ['Registration', 'Company', 'To see'] as const
 
 /** The master list as spreadsheet rows, heading first, sorted by registration. */
 export function masterRows(cars: (CarDetails & { reg: string })[]): string[][] {
   const sorted = [...cars].sort((a, b) => a.reg.localeCompare(b.reg))
   return [
     [...MASTER_HEADINGS],
-    ...sorted.map((c) => [c.reg, c.firstName, c.lastName, c.company, c.toSee]),
+    ...sorted.map((c) => [c.reg, c.company, c.toSee]),
   ]
 }

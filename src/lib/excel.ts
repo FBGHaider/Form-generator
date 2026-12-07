@@ -50,7 +50,7 @@ export async function masterToXlsx(cars: Car[]): Promise<Blob> {
   )
   return writeXlsxFile(data, {
     sheet: 'Master',
-    columns: [{ width: 14 }, { width: 16 }, { width: 16 }, { width: 20 }, { width: 14 }],
+    columns: [{ width: 14 }, { width: 20 }, { width: 14 }],
     stickyRowsCount: 1,
   }).toBlob()
 }
@@ -64,8 +64,8 @@ export async function readWorkbook(file: File): Promise<{ sheet: string; data: u
 export async function backupToXlsx(cars: Car[], visits: Visit[]): Promise<Blob> {
   const bold = (rows: string[][]) => rows.map((r, i) => r.map((value) => (i === 0 ? { value, fontWeight: 'bold' as const } : { value })))
   return writeXlsxFile([
-    { sheet: 'Master', data: bold(masterRows(cars)), columns: [{ width: 14 }, { width: 16 }, { width: 16 }, { width: 22 }, { width: 14 }], stickyRowsCount: 1 },
-    { sheet: 'Sign-ins', data: bold(signInRows(visits)), columns: [{ width: 13 }, { width: 14 }, { width: 16 }, { width: 22 }, { width: 12 }, { width: 9 }, { width: 9 }, { width: 14 }], stickyRowsCount: 1 },
+    { sheet: 'Master', data: bold(masterRows(cars)), columns: [{ width: 14 }, { width: 22 }, { width: 14 }], stickyRowsCount: 1 },
+    { sheet: 'Sign-ins', data: bold(signInRows(visits)), columns: [{ width: 13 }, { width: 22 }, { width: 12 }, { width: 9 }, { width: 9 }, { width: 14 }], stickyRowsCount: 1 },
   ]).toBlob()
 }
 

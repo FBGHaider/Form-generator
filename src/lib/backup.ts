@@ -13,13 +13,13 @@ import { MASTER_HEADINGS, masterRows, parseMasterRows, sheetsToRead } from './ma
  * back exactly and look right in Excel.
  */
 
-export const SIGNIN_HEADINGS = ['Date', 'First name', 'Last name', 'Company', 'To see', 'Time in', 'Time out', 'Registration'] as const
+export const SIGNIN_HEADINGS = ['Date', 'Company', 'To see', 'Time in', 'Time out', 'Registration'] as const
 
 export function signInRows(visits: Visit[]): string[][] {
   const sorted = [...visits].sort((a, b) => a.day.localeCompare(b.day) || a.createdAt - b.createdAt)
   return [
     [...SIGNIN_HEADINGS],
-    ...sorted.map((v) => [longDay(v.day), v.firstName, v.lastName, v.company, v.toSee, v.timeIn, v.timeOut, v.reg]),
+    ...sorted.map((v) => [longDay(v.day), v.company, v.toSee, v.timeIn, v.timeOut, v.reg]),
   ]
 }
 
@@ -79,7 +79,7 @@ export interface RestoreResult {
  * changes nothing the second time.
  */
 export async function restoreBackup(backup: BackupContents, db: RecordsDb = defaultDb): Promise<RestoreResult> {
-  const fields = ['firstName', 'lastName', 'company', 'toSee'] as const
+  const fields = ['company', 'toSee'] as const
   let carsAdded = 0
   await db.transaction('rw', db.cars, async () => {
     for (const c of backup.cars) {
