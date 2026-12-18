@@ -91,6 +91,18 @@ export function HistoryScreen({ onOpenDay }: { onOpenDay: (day: string) => void 
     }
   }
 
+  const exportExcel = async () => {
+    setSharing(true)
+    try {
+      const { exportVehicleLog } = await import('../lib/vehicleLog')
+      await exportVehicleLog([...selected])
+    } catch (e) {
+      notify(errorText(e), 'error')
+    } finally {
+      setSharing(false)
+    }
+  }
+
   const exportDay = async (day: string) => {
     try {
       const { dayPdfBlob, pdfFileName } = await import('../lib/pdf')
@@ -203,6 +215,7 @@ export function HistoryScreen({ onOpenDay }: { onOpenDay: (day: string) => void 
           <span>{selected.size} {selected.size === 1 ? 'day' : 'days'}</span>
           <span className="share-bar-buttons">
             <button type="button" className="btn danger-solid" onClick={deleteSelected}>Delete</button>
+            <button type="button" className="btn" disabled={sharing} onClick={exportExcel}>Excel log</button>
             <button type="button" className="btn primary" disabled={sharing} onClick={shareSelected}>Share</button>
           </span>
         </div>

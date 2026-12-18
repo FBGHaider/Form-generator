@@ -8,3 +8,5 @@ export const TO_SEE_OPTIONS = ['Spencer', 'Delivery'] as const
 
 /** Printed wherever a detail is not known yet. */
 export const UNKNOWN = '//'
+
+export const DEFAULT_VEHICLE_TYPE = 'Car'

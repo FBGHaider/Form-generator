@@ -1,17 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
-import { TO_SEE_OPTIONS } from '../config'
+import { DEFAULT_VEHICLE_TYPE, TO_SEE_OPTIONS } from '../config'
 import { db, type Car, type CarDetails, type Visit } from '../lib/db'
 import { normaliseReg, orUnknown, printTime, timeNow } from '../lib/format'
 import { signIn, suggestCars } from '../lib/records'
-import { DetailsFields } from './DetailsFields'
+import { DetailsFields, VehicleFields } from './DetailsFields'
 import { Sheet } from './Sheet'
 import { Clearable } from './Clearable'
 import { errorText, useToast } from './Toast'
 
-const blank: CarDetails = { company: '', toSee: TO_SEE_OPTIONS[0] }
+const blank: CarDetails = { company: '', toSee: TO_SEE_OPTIONS[0], vehicleType: DEFAULT_VEHICLE_TYPE }
 const fromCar = (c: Car): CarDetails => ({
-  company: c.company, toSee: c.toSee || TO_SEE_OPTIONS[0],
+  company: c.company, toSee: c.toSee || TO_SEE_OPTIONS[0], vehicleType: c.vehicleType?.trim() || DEFAULT_VEHICLE_TYPE, vehicleMake: c.vehicleMake,
 })
 
 export function SignInSheet({ day, onClose, onOpenVisit, onDone }: {
@@ -35,7 +35,7 @@ export function SignInSheet({ day, onClose, onOpenVisit, onDone }: {
   const reg = normaliseReg(regText)
   const lookup = useLiveQuery(async () => (reg ? (await db.cars.get(reg)) ?? null : null), [reg], 'loading' as const)
   const loading = lookup === 'loading'
-  const exact = loading ? undefined : lookup ?? undefined
+  const exact = !loading && lookup?.reg === reg ? lookup : undefined
   const suggestions = useLiveQuery(() => suggestCars(reg), [reg]) ?? []
   const onSiteRegs = useLiveQuery(
     async () => new Set((await db.visits.where('day').equals(day).toArray()).filter((v) => v.timeOut === '').map((v) => v.reg)),
@@ -70,14 +70,13 @@ export function SignInSheet({ day, onClose, onOpenVisit, onDone }: {
 
   const onRegChange = (text: string) => {
     setRegText(text)
-    if (isNew) {
-      setIsNew(false)
-      setDetails(null)
-    }
+    if (normaliseReg(text) === reg) return
+    setIsNew(false)
+    setDetails(null)
   }
 
   const save = async () => {
-    if (!reg || !details) return
+    if (!reg || !details || alreadyIn || saving) return
     setSaving(true)
     try {
       await signIn(reg, details, day, timeIn)
@@ -90,6 +89,7 @@ export function SignInSheet({ day, onClose, onOpenVisit, onDone }: {
     }
   }
 
+  const needsVehicleDetails = exact && (!exact.vehicleType?.trim() || !exact.vehicleMake?.trim())
   const showSuggestions = !exact && !isNew && suggestions.length > 0
 
   return (
@@ -130,7 +130,7 @@ export function SignInSheet({ day, onClose, onOpenVisit, onDone }: {
         {alreadyIn && (
           <div className="notice warn">
             {reg} is already on site, signed in at {printTime(alreadyIn.timeIn)}.
-            <button type="button" className="btn small" onClick={() => onOpenVisit(alreadyIn)}>Sign it out</button>
+            <button type="button" className="btn small" onClick={() => onOpenVisit(alreadyIn)}>Open current visit</button>
           </div>
         )}
 
@@ -153,6 +153,9 @@ export function SignInSheet({ day, onClose, onOpenVisit, onDone }: {
             <div className="known-tag">In master list</div>
             <div className="known-company">{orUnknown(details.company)}</div>
             <div className="known-meta">To see {orUnknown(details.toSee)}</div>
+            {!needsVehicleDetails && (details.vehicleType || details.vehicleMake) && (
+              <div className="known-meta">{[details.vehicleType, details.vehicleMake].filter(Boolean).join(' · ')}</div>
+            )}
             <div className="chips">
               {TO_SEE_OPTIONS.map((o) => (
                 <button type="button" key={o} className={details.toSee === o ? 'chip on' : 'chip'} onClick={() => setDetails({ ...details, toSee: o })}>
@@ -161,6 +164,7 @@ export function SignInSheet({ day, onClose, onOpenVisit, onDone }: {
               ))}
               <button type="button" className="link" onClick={() => setEditing(true)}>Edit details</button>
             </div>
+            {needsVehicleDetails && !alreadyIn && <VehicleFields value={details} onChange={setDetails} />}
           </div>
         )}
 

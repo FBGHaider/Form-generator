@@ -1,7 +1,7 @@
 import type { CarDetails, RecordsDb, Visit } from './db'
 import { db as defaultDb } from './db'
 import { dayKey, longDay, normaliseReg } from './format'
-import { detail, key, looksLikeReg, matchHeader, text } from './master'
+import { detail, key, looksLikeReg, matchHeader, readVehicleDetails, text } from './master'
 
 /** One row of a day's sheet, as written in Excel. */
 export interface SheetEntry extends CarDetails {
@@ -47,8 +47,8 @@ export function cellTime(v: unknown): string {
   return h < 24 && min < 60 ? `${pad(h)}:${pad(min)}` : ''
 }
 
-const TIME_IN = ['timein', 'in', 'arrived', 'arrival', 'timearrived']
-const TIME_OUT = ['timeout', 'out', 'left', 'departed', 'departure', 'timeleft']
+const TIME_IN = ['timein', 'signin', 'in', 'arrived', 'arrival', 'timearrived']
+const TIME_OUT = ['timeout', 'signout', 'out', 'left', 'departed', 'departure', 'timeleft']
 
 /** Read a day's sheet: the heading row, then one row per vehicle. */
 export function parseDaySheet(rows: unknown[][]): DaySheet {
@@ -69,7 +69,7 @@ export function parseDaySheet(rows: unknown[][]): DaySheet {
     const reg = normaliseReg(text(cols.reg === undefined ? '' : row[cols.reg]))
     if (!looksLikeReg(reg)) continue
     entries.push({
-      reg, company: at(cols.company), toSee: at(cols.toSee),
+      reg, company: at(cols.company), toSee: at(cols.toSee), ...readVehicleDetails(row, cols),
       timeIn: cellTime(row[inCol]), timeOut: outCol === -1 ? '' : cellTime(row[outCol]),
     })
   }
@@ -130,9 +130,13 @@ export async function importDaySheet(
       // Master list: add new cars, fill in what it is missing, never overwrite.
       const car = await db.cars.get(e.reg)
       const details = Object.fromEntries(fields.map((f) => [f, car?.[f] || e[f]])) as unknown as CarDetails
+      for (const field of ['vehicleType', 'vehicleMake'] as const) {
+        const value = car?.[field] || e[field]
+        if (value) details[field] = value
+      }
       if (updateMaster) {
         if (!car) result.newCars.push(e.reg)
-        if (!car || fields.some((f) => !car[f] && e[f])) await db.cars.put({ reg: e.reg, ...details, updatedAt: now })
+        if (!car || ([...fields, 'vehicleType', 'vehicleMake'] as const).some((f) => !car[f] && e[f])) await db.cars.put({ reg: e.reg, ...details, updatedAt: now })
       }
 
       if (!e.timeIn) {
@@ -158,7 +162,8 @@ export async function importDaySheet(
         result.onSiteAlready.push(e.reg)
         continue
       }
-      const visit: Omit<Visit, 'id'> = { day, reg: e.reg, ...details, timeIn: e.timeIn, timeOut: e.timeOut, createdAt: now + seq++ }
+      const visit: Omit<Visit, 'id'> = { day, reg: e.reg, ...details, ...(e.vehicleType && { vehicleType: e.vehicleType }),
+        ...(e.vehicleMake && { vehicleMake: e.vehicleMake }), timeIn: e.timeIn, timeOut: e.timeOut, createdAt: now + seq++ }
       const id = await db.visits.add(visit as Visit)
       existing.push({ ...visit, id } as Visit)
       result.added++

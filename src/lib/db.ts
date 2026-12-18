@@ -1,7 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie'
 
 /** A car in the master list. One row per registration. */
-export interface Car {
+interface VehicleDetails {
+  vehicleType?: string
+  vehicleMake?: string
+}
+
+export interface Car extends VehicleDetails {
   reg: string
   company: string
   toSee: string
@@ -9,7 +14,7 @@ export interface Car {
 }
 
 /** One sign-in on one day: a row on that day's printed sheet. */
-export interface Visit {
+export interface Visit extends VehicleDetails {
   id: number
   day: string // "2026-10-28"
   reg: string
@@ -22,7 +27,7 @@ export interface Visit {
   createdAt: number
 }
 
-export type CarDetails = Pick<Car, 'company' | 'toSee'>
+export type CarDetails = Pick<Car, 'company' | 'toSee' | 'vehicleType' | 'vehicleMake'>
 
 export class RecordsDb extends Dexie {
   cars!: EntityTable<Car, 'reg'>

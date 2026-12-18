@@ -1,3 +1,4 @@
+import { DEFAULT_VEHICLE_TYPE } from '../config'
 import { db as defaultDb, type Car, type CarDetails, type RecordsDb, type Visit } from './db'
 import { isValidTime, normaliseReg, printTime } from './format'
 
@@ -5,6 +6,8 @@ function clean(d: CarDetails): CarDetails {
   return {
     company: d.company.trim(),
     toSee: d.toSee.trim(),
+    vehicleType: d.vehicleType?.trim(),
+    vehicleMake: d.vehicleMake?.trim(),
   }
 }
 
@@ -71,9 +74,12 @@ export async function signIn(
   requireTime(timeIn)
   const r = normaliseReg(reg)
   if (!r) throw new Error('Registration is empty')
-  const d = clean(details)
   return db.transaction('rw', db.cars, db.visits, async () => {
     if (await openVisit(r, day, db)) throw new Error(`${r} is already signed in`)
+    const saved = await db.cars.get(r)
+    const d = clean(details)
+    d.vehicleType ||= saved?.vehicleType?.trim() || DEFAULT_VEHICLE_TYPE
+    d.vehicleMake ??= saved?.vehicleMake?.trim()
     await db.cars.put({ reg: r, ...d, updatedAt: Date.now() })
     const visit: Omit<Visit, 'id'> = { day, reg: r, ...d, timeIn, timeOut: '', createdAt: Date.now() }
     const id = await db.visits.add(visit as Visit)

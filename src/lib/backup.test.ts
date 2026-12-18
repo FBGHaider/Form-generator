@@ -25,7 +25,7 @@ describe('backup and restore', () => {
     await signIn('DN75WAE', contractor, '2026-11-03', '07:00', db)
     await signIn('MJ70DJU', supplier, '2026-11-02', '07:10', db)
     const rows = signInRows(await db.visits.toArray())
-    expect(rows[0]).toEqual(['Date', 'Company', 'To see', 'Time in', 'Time out', 'Registration'])
+    expect(rows[0]).toEqual(['Date', 'Company', 'To see', 'Time in', 'Time out', 'Registration', 'Vehicle Type', 'DVLA Make'])
     expect(rows.slice(1).map((r) => `${r[0]} ${r[5]}`)).toEqual(['2 Nov 2026 MJ70DJU', '3 Nov 2026 DN75WAE'])
   })
 

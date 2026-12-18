@@ -110,7 +110,7 @@ describe('master list import', () => {
 
   it('exports the master list with a heading row', () => {
     const rows = masterRows([{ reg: 'B1', company: '', toSee: '' }, { reg: 'A1', company: '', toSee: '' }])
-    expect(rows[0]).toEqual(['Registration', 'Company', 'To see'])
+    expect(rows[0]).toEqual(['Registration', 'Company', 'To see', 'Vehicle Type', 'DVLA Make'])
     expect(rows.slice(1).map((r) => r[0])).toEqual(['A1', 'B1'])
   })
 })

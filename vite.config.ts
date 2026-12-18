@@ -37,7 +37,7 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,xlsx}'],
         globIgnores: ['**/icon-512.png', '**/icon-maskable-512.png'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
       },

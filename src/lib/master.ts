@@ -2,13 +2,15 @@ import type { Car, CarDetails, RecordsDb } from './db'
 import { db as defaultDb } from './db'
 import { normaliseReg } from './format'
 
-export type Field = 'reg' | 'company' | 'toSee'
+export type Field = 'reg' | keyof CarDetails
 
 // Header text is compared lower-case with everything but letters and digits
 // removed, so "Company to see", "company_to_see" and "COMPANYTOSEE" all match.
 export const HEADERS: Record<Field, string[]> = {
   reg: ['registration', 'reg', 'regno', 'registrationnumber', 'carreg', 'carregistration', 'vehiclereg', 'vehicleregistration', 'vrm', 'numberplate', 'plate'],
   company: ['company', 'companyname', 'employer', 'companytheyworkwith', 'companytheyworkfor', 'from'],
+  vehicleType: ['vehicletype'],
+  vehicleMake: ['dvlamake', 'vehiclemake'],
   toSee: ['tosee', 'companytosee', 'visiting', 'seeing', 'host', 'companytheywanttosee', 'companyvisiting'],
 }
 
@@ -77,7 +79,7 @@ export function parseMasterRows(rows: unknown[][]): MasterParseResult {
       continue
     }
     if (byReg.has(reg)) duplicates.add(reg)
-    byReg.set(reg, { reg, company: at('company'), toSee: at('toSee') })
+    byReg.set(reg, { reg, company: at('company'), toSee: at('toSee'), ...readVehicleDetails(row, cols) })
   }
 
   return { cars: [...byReg.values()], columns, skipped, duplicates: [...duplicates] }
@@ -94,7 +96,7 @@ export function sheetsToRead<S extends { sheet: string }>(sheets: S[]): S[] {
 }
 
 type ImportedCar = Omit<Car, 'updatedAt'>
-const DETAILS = ['company', 'toSee'] as const
+const DETAILS = ['company', 'toSee', 'vehicleType', 'vehicleMake'] as const
 
 /**
  * Combine several sheets into one master list. Sheets are given oldest first
@@ -111,7 +113,7 @@ export function mergeSheets(sheets: ImportedCar[][]): ImportedCar[] {
         byReg.set(car.reg, { ...car })
         continue
       }
-      for (const k of DETAILS) if (car[k] !== '') prev[k] = car[k]
+      for (const k of DETAILS) if (car[k]) prev[k] = car[k]
     }
   }
   return [...byReg.values()].sort((a, b) => a.reg.localeCompare(b.reg))
@@ -128,19 +130,31 @@ export async function importCars(
 ): Promise<{ added: number; updated: number }> {
   const now = Date.now()
   return db.transaction('rw', db.cars, async () => {
-    const existing = new Set((await db.cars.bulkGet(cars.map((c) => c.reg))).filter(Boolean).map((c) => c!.reg))
-    await db.cars.bulkPut(cars.map((c) => ({ ...c, updatedAt: now })))
+    const stored = await db.cars.bulkGet(cars.map((c) => c.reg))
+    const existing = new Set(stored.flatMap((car) => car ? [car.reg] : []))
+    await db.cars.bulkPut(cars.map((c, index) => ({
+      ...c,
+      ...(stored[index]?.vehicleType && !c.vehicleType && { vehicleType: stored[index].vehicleType }),
+      ...(stored[index]?.vehicleMake && !c.vehicleMake && { vehicleMake: stored[index].vehicleMake }),
+      updatedAt: now,
+    })))
     return { added: cars.length - existing.size, updated: existing.size }
   })
 }
 
-export const MASTER_HEADINGS = ['Registration', 'Company', 'To see'] as const
+export function readVehicleDetails(row: unknown[], cols: Partial<Record<Field, number>>) {
+  const vehicleType = cols.vehicleType === undefined ? '' : detail(row[cols.vehicleType])
+  const vehicleMake = cols.vehicleMake === undefined ? '' : detail(row[cols.vehicleMake])
+  return { ...(vehicleType && { vehicleType }), ...(vehicleMake && { vehicleMake }) }
+}
+
+export const MASTER_HEADINGS = ['Registration', 'Company', 'To see', 'Vehicle Type', 'DVLA Make'] as const
 
 /** The master list as spreadsheet rows, heading first, sorted by registration. */
 export function masterRows(cars: (CarDetails & { reg: string })[]): string[][] {
   const sorted = [...cars].sort((a, b) => a.reg.localeCompare(b.reg))
   return [
     [...MASTER_HEADINGS],
-    ...sorted.map((c) => [c.reg, c.company, c.toSee]),
+    ...sorted.map((c) => [c.reg, c.company, c.toSee, c.vehicleType ?? '', c.vehicleMake ?? '']),
   ]
 }

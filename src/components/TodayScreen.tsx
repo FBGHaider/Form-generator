@@ -90,6 +90,15 @@ export function TodayScreen({ day, today, onDay, onOpen, onSignIn, onSignOut, on
     }
   }
 
+  const exportExcel = async () => {
+    try {
+      const { exportVehicleLog } = await import('../lib/vehicleLog')
+      await exportVehicleLog([day])
+    } catch (e) {
+      notify(errorText(e), 'error')
+    }
+  }
+
   return (
     <main className="screen">
       <header className="screen-header">
@@ -137,6 +146,7 @@ export function TodayScreen({ day, today, onDay, onOpen, onSignIn, onSignOut, on
       <div className="actions">
         <button type="button" className="btn" onClick={onImport}>Import sheet</button>
         <button type="button" className="btn" onClick={exportPdf} disabled={visits.length === 0}>Export PDF</button>
+        <button type="button" className="btn" onClick={exportExcel} disabled={visits.length === 0}>Export Excel log</button>
         {isToday && <button type="button" className="btn" onClick={onHandOver}>Hand over</button>}
         {isToday && <button type="button" className="btn" onClick={sendToday} disabled={visits.length === 0}>Send end of day</button>}
       </div>

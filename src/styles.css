@@ -196,7 +196,7 @@ input[type='date'], input[type='time'] { -webkit-appearance: none; appearance: n
 }
 .day-nav input::-webkit-date-and-time-value { text-align: center; }
 .past-day { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-.share-bar-buttons { display: flex; gap: 8px; }
+.share-bar-buttons { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
 
 
 .week + .week { margin-top: 18px; padding-top: 14px; border-top: 2px solid var(--line); }

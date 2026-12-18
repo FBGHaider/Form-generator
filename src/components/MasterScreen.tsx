@@ -49,7 +49,7 @@ function CarSheet({ car, day, onClose, onDone }: { car: Car | null; day: string;
   const notify = useToast()
   const [reg, setReg] = useState(car?.reg ?? '')
   const [details, setDetails] = useState<CarDetails>(
-    car ? { company: car.company, toSee: car.toSee } :
+    car ? { company: car.company, toSee: car.toSee, vehicleType: car.vehicleType, vehicleMake: car.vehicleMake } :
       { company: '', toSee: TO_SEE_OPTIONS[0] },
   )
   const [onSiteNow, setOnSiteNow] = useState(false)

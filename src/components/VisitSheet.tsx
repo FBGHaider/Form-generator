@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import { DEFAULT_VEHICLE_TYPE } from '../config'
 import { db, type CarDetails } from '../lib/db'
 import { dayKey, orUnknown, printTime, timeNow } from '../lib/format'
 import { deleteVisit, endOfDayFor, signOut, undoSignOut, updateVisit } from '../lib/records'
@@ -12,6 +13,7 @@ import { errorText, useToast } from './Toast'
 export function VisitSheet({ id, onClose, onDone }: { id: number; onClose: () => void; onDone?: () => void }) {
   const notify = useToast()
   const visit = useLiveQuery(() => db.visits.get(id), [id])
+  const savedCar = useLiveQuery(() => visit ? db.cars.get(visit.reg) : undefined, [visit?.reg])
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState<(CarDetails & { timeIn: string; timeOut: string }) | null>(null)
 
@@ -31,6 +33,8 @@ export function VisitSheet({ id, onClose, onDone }: { id: number; onClose: () =>
   const startEdit = () => {
     setDraft({
       company: visit.company, toSee: visit.toSee,
+      vehicleType: visit.vehicleType?.trim() || savedCar?.vehicleType?.trim() || (onSite ? DEFAULT_VEHICLE_TYPE : ''),
+      vehicleMake: visit.vehicleMake?.trim() || savedCar?.vehicleMake?.trim(),
       timeIn: visit.timeIn, timeOut: visit.timeOut,
     })
     setEditing(true)
@@ -51,7 +55,7 @@ export function VisitSheet({ id, onClose, onDone }: { id: number; onClose: () =>
               <input type="time" value={draft.timeOut} onChange={(e) => setDraft({ ...draft, timeOut: e.target.value })} />
             </label>
           </div>
-          <p className="hint">Changes to the company or destination are saved to the master list too.</p>
+          <p className="hint">Changes to company, destination, and vehicle details are saved to the master list too.</p>
           <button type="submit" className="btn primary block">Save changes</button>
           <button
             type="button"
@@ -73,6 +77,9 @@ export function VisitSheet({ id, onClose, onDone }: { id: number; onClose: () =>
         <div className="plate big">{visit.reg}</div>
         <div className="known-company">{orUnknown(visit.company)}</div>
         <div className="known-meta">To see {orUnknown(visit.toSee)}</div>
+        {(visit.vehicleType || visit.vehicleMake) && (
+          <div className="known-meta">{[visit.vehicleType, visit.vehicleMake].filter(Boolean).join(' · ')}</div>
+        )}
         <div className="known-meta">
           In {printTime(visit.timeIn)}{onSite ? ' · on site now' : ` · out ${printTime(visit.timeOut)}`}
         </div>
@@ -93,7 +100,9 @@ export function VisitSheet({ id, onClose, onDone }: { id: number; onClose: () =>
           Undo sign out — back on site
         </button>
       )}
-      <button type="button" className="btn block" onClick={startEdit}>Edit / change times</button>
+      <button type="button" className="btn block" onClick={startEdit}>
+        {onSite && (!visit.vehicleType?.trim() || !visit.vehicleMake?.trim()) ? 'Add vehicle details' : 'Edit / change times'}
+      </button>
     </Sheet>
   )
 }
