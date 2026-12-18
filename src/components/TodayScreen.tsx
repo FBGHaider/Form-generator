@@ -6,6 +6,7 @@ import { visitsFor } from '../lib/records'
 import { lastSentDay, sendEndOfDay } from '../lib/endOfDay'
 import { shareFile } from '../lib/share'
 import { Logo } from './Brand'
+import { VehicleLogSheet } from './VehicleLogSheet'
 import { Clearable } from './Clearable'
 import { errorText, useToast } from './Toast'
 
@@ -53,6 +54,7 @@ export function TodayScreen({ day, today, onDay, onOpen, onSignIn, onSignOut, on
 }) {
   const notify = useToast()
   const [showOut, setShowOut] = useState(false)
+  const [excelDays, setExcelDays] = useState<string[] | null>(null)
   const visits = useLiveQuery(() => db.visits.where('day').equals(day).sortBy('createdAt'), [day]) ?? []
 
   // Search this day's list by plate or company; empties after a car is changed,
@@ -85,15 +87,6 @@ export function TodayScreen({ day, today, onDay, onOpen, onSignIn, onSignOut, on
     try {
       const { dayPdfBlob, pdfFileName } = await import('../lib/pdf')
       await shareFile(dayPdfBlob(day, await visitsFor(day)), pdfFileName(day))
-    } catch (e) {
-      notify(errorText(e), 'error')
-    }
-  }
-
-  const exportExcel = async () => {
-    try {
-      const { exportVehicleLog } = await import('../lib/vehicleLog')
-      await exportVehicleLog([day])
     } catch (e) {
       notify(errorText(e), 'error')
     }
@@ -146,7 +139,7 @@ export function TodayScreen({ day, today, onDay, onOpen, onSignIn, onSignOut, on
       <div className="actions">
         <button type="button" className="btn" onClick={onImport}>Import sheet</button>
         <button type="button" className="btn" onClick={exportPdf} disabled={visits.length === 0}>Export PDF</button>
-        <button type="button" className="btn" onClick={exportExcel} disabled={visits.length === 0}>Export Excel log</button>
+        <button type="button" className="btn" onClick={() => setExcelDays([day])} disabled={visits.length === 0}>Export Excel log</button>
         {isToday && <button type="button" className="btn" onClick={onHandOver}>Hand over</button>}
         {isToday && <button type="button" className="btn" onClick={sendToday} disabled={visits.length === 0}>Send end of day</button>}
       </div>
@@ -183,6 +176,7 @@ export function TodayScreen({ day, today, onDay, onOpen, onSignIn, onSignOut, on
           {(showOut || !isToday || searching) && <ul className="list">{out.map((v) => <Row key={v.id} v={v} onOpen={onOpen} />)}</ul>}
         </section>
       )}
+      {excelDays && <VehicleLogSheet days={excelDays} onClose={() => setExcelDays(null)} />}
     </main>
   )
 }

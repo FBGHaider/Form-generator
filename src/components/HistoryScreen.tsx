@@ -6,6 +6,7 @@ import { lastSentDay, sendBackup } from '../lib/endOfDay'
 import { closePastDays, daysWithVisits, deleteDays, visitsFor } from '../lib/records'
 import { shareFile, shareFiles } from '../lib/share'
 import { Logo } from './Brand'
+import { VehicleLogSheet } from './VehicleLogSheet'
 import { Sheet } from './Sheet'
 import { errorText, useToast } from './Toast'
 
@@ -45,6 +46,7 @@ export function HistoryScreen({ onOpenDay }: { onOpenDay: (day: string) => void 
   const [sent, setSent] = useState(lastSentDay())
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [sharing, setSharing] = useState(false)
+  const [excelDays, setExcelDays] = useState<string[] | null>(null)
 
   const toggle = (day: string) =>
     setSelected((s) => {
@@ -84,18 +86,6 @@ export function HistoryScreen({ onOpenDay }: { onOpenDay: (day: string) => void 
         : `Vehicle Records ${longDay(chosen[0])} to ${longDay(chosen[chosen.length - 1])}`
       const outcome = await shareFiles(files, title)
       if (outcome !== 'cancelled') setSelected(new Set())
-    } catch (e) {
-      notify(errorText(e), 'error')
-    } finally {
-      setSharing(false)
-    }
-  }
-
-  const exportExcel = async () => {
-    setSharing(true)
-    try {
-      const { exportVehicleLog } = await import('../lib/vehicleLog')
-      await exportVehicleLog([...selected])
     } catch (e) {
       notify(errorText(e), 'error')
     } finally {
@@ -215,12 +205,13 @@ export function HistoryScreen({ onOpenDay }: { onOpenDay: (day: string) => void 
           <span>{selected.size} {selected.size === 1 ? 'day' : 'days'}</span>
           <span className="share-bar-buttons">
             <button type="button" className="btn danger-solid" onClick={deleteSelected}>Delete</button>
-            <button type="button" className="btn" disabled={sharing} onClick={exportExcel}>Excel log</button>
+            <button type="button" className="btn" disabled={sharing} onClick={() => setExcelDays([...selected])}>Excel log</button>
             <button type="button" className="btn primary" disabled={sharing} onClick={shareSelected}>Share</button>
           </span>
         </div>
       )}
 
+      {excelDays && <VehicleLogSheet days={excelDays} onClose={() => setExcelDays(null)} />}
       {restoring && <RestoreSheet backup={restoring} onClose={() => setRestoring(null)} />}
     </main>
   )

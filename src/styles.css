@@ -230,3 +230,6 @@ input[type='search']::-webkit-search-cancel-button { -webkit-appearance: none; d
 
 .sheet-section { margin: 18px 0 8px; }
 .sheet-section:first-of-type { margin-top: 4px; }
+
+.download-link { display: inline-block; color: inherit; text-decoration: none; }
+.download-link.primary { color: var(--brand-text); }

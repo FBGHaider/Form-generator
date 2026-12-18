@@ -3,7 +3,6 @@ import templateUrl from '../assets/vehicle-log.xlsx?url'
 import type { Visit } from './db'
 import { fileDay, isValidTime } from './format'
 import { visitsFor } from './records'
-import { shareFile } from './share'
 
 const FIRST_ROW = 3
 const LAST_TEMPLATE_ROW = 250
@@ -142,12 +141,15 @@ export function fillVehicleLogTemplate(template: Uint8Array, visits: Visit[], da
   return zipSync(archive, { level: 6 })
 }
 
-export async function exportVehicleLog(days: string[]) {
+export async function prepareVehicleLog(days: string[]) {
   const chosen = [...new Set(days)].sort()
   const [response, records] = await Promise.all([fetch(templateUrl), Promise.all(chosen.map((day) => visitsFor(day)))])
   if (!response.ok) throw new Error('Could not load the vehicle log template.')
-  const workbook = fillVehicleLogTemplate(new Uint8Array(await response.arrayBuffer()), records.flat(), chosen)
+  const visits = records.flat()
+  if (!visits.length) throw new Error('There are no visits to export for the selected days.')
+  const workbook = fillVehicleLogTemplate(new Uint8Array(await response.arrayBuffer()), visits, chosen)
   const from = fileDay(chosen[0])
   const date = chosen.length === 1 ? from : `${from}_to_${fileDay(chosen[chosen.length - 1])}`
-  return shareFile(new Blob([workbook], { type: MIME }), `628_Vehicle_Log_${date}.xlsx`)
+  const file = new File([workbook], `628_Vehicle_Log_${date}.xlsx`, { type: MIME })
+  return { file, visitCount: visits.length }
 }
